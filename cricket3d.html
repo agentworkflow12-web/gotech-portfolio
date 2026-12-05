@@ -122,8 +122,8 @@ addEventListener('resize', () => {
 });
 
 /* ---------- lights ---------- */
-scene.add(new THREE.HemisphereLight(0x9fe8d0, 0x0a2a22, 1.15));
-const key = new THREE.DirectionalLight(0xffffff, 2.1);
+scene.add(new THREE.HemisphereLight(0x9fe8d0, 0x0a2a22, 0.85));
+const key = new THREE.DirectionalLight(0xffffff, 1.45);
 key.position.set(18, 34, 8);
 key.castShadow = true;
 key.shadow.mapSize.set(1024,1024);
@@ -131,7 +131,7 @@ key.shadow.camera.left=-30; key.shadow.camera.right=30;
 key.shadow.camera.top=30; key.shadow.camera.bottom=-30;
 key.shadow.camera.far=100;
 scene.add(key);
-const rim = new THREE.DirectionalLight(0x7fffd4, .7);
+const rim = new THREE.DirectionalLight(0x7fffd4, .45);
 rim.position.set(-20, 16, -14);
 scene.add(rim);
 
@@ -249,7 +249,7 @@ function floodlight(x,z,rot){
   pole.position.y=13; g.add(pole);
   const panel=new THREE.Mesh(new THREE.BoxGeometry(6,3.4,.5), new THREE.MeshStandardMaterial({color:0x1b2724, emissive:0xfff4c2, emissiveIntensity:1.6}));
   panel.position.set(0,26.6,0); panel.rotation.x=-0.5; g.add(panel);
-  const l=new THREE.PointLight(0xfff3cf, 90, 90, 2);
+  const l=new THREE.PointLight(0xfff3cf, 2.2, 90, 1.6);
   l.position.set(0,26,0); g.add(l);
   g.position.set(x,0,z); g.rotation.y=rot;
   scene.add(g);
