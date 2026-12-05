@@ -543,7 +543,7 @@ function deliver(lengthIdx, lineOffset) {
   ball.bounceZ = lenZ;
   ball.bounced = false; ball.alive = true; ball.hit = false;
   ball.trail = [];
-  document.getElementById('controls').innerHTML = '';
+  if (G.batting === 1) document.getElementById('controls').innerHTML = '';
 }
 
 function bowl(lengthIdx) {
