@@ -488,7 +488,7 @@ function nextBall() {
   bowlerZ = 26;
   bowlerAnim = 0;
   renderControls();
-  if (G.batting === 0) setTimeout(() => { if (G.phase === 'ready') aiBowl(); }, 1200);
+  if (G.mode === 'local' || G.batting === 0) setTimeout(() => { if (G.phase === 'ready') aiBowl(); }, 1200);
 }
 
 function renderControls() {
@@ -496,7 +496,7 @@ function renderControls() {
   c.innerHTML = '';
   if (G.phase !== 'ready' && G.phase !== 'delivery') return;
 
-  if (G.batting === 0) {
+  if (G.mode === 'local' || G.batting === 0) {
     // batting controls
     const row = document.createElement('div'); row.className = 'row';
     [['Defend', 'defend'], ['Drive', 'drive'], ['Loft', 'loft'], ['Pull', 'pull']].forEach(([label, key]) => {
@@ -560,6 +560,7 @@ function aiBowl() {
 
 function playerShot(type) {
   if (G.phase !== 'delivery' || ball.hit) return;
+  if (G.mode === 'solo' && G.batting === 1) return;
   ball.hit = true;
   const dz = Math.abs(ball.z - 1.15);
   let q = 1 - dz / 1.05;
@@ -710,7 +711,7 @@ function update(dt) {
     if (ball.trail.length > 12) ball.trail.shift();
 
     // AI batting
-    if (G.batting === 1 && !ball.hit && ball.z < 1.9 && ball.z > 0.4) {
+    if (G.mode === 'solo' && G.batting === 1 && !ball.hit && ball.z < 1.9 && ball.z > 0.4) {
       const skill = 0.55 + Math.random() * 0.4;
       const types = ['drive', 'loft', 'pull', 'defend'];
       resolveShot(types[Math.floor(Math.random() * 4)], skill, 1);
