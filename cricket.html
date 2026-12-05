@@ -419,7 +419,8 @@ function drawBowler() {
 }
 
 function drawBall() {
-  if (!ball.alive && ball.z > 21) return;
+  if (!ball.alive && G.phase !== 'ready') return;
+  if (!ball.alive) { ball.x = 0; ball.y = 2.05; ball.z = 20.4; }
   const p = proj(ball.x, ball.y, ball.z);
   const r = Math.max(4.5, 0.045 * p.s);
 
@@ -487,6 +488,7 @@ function nextBall() {
   bowlerZ = 26;
   bowlerAnim = 0;
   renderControls();
+  if (G.batting === 0) setTimeout(() => { if (G.phase === 'ready') aiBowl(); }, 1200);
 }
 
 function renderControls() {
@@ -529,12 +531,10 @@ function renderControls() {
 }
 
 /* ---- bowling ---- */
-function bowl(lengthIdx) {
-  if (G.phase !== 'ready') return;
-  Audio.click();
+function deliver(lengthIdx, lineOffset) {
   G.phase = 'delivery';
-  const speed = 17 + Math.random() * 5;
-  const line = (Math.random() - 0.5) * 0.42;
+  const speed = 16 + Math.random() * 6;
+  const line = (lineOffset !== undefined ? lineOffset : (Math.random() - 0.5) * 0.42);
   const lenZ = [12.5, 8.5, 5.0][lengthIdx];
   ball.x = line; ball.y = 2.05; ball.z = 20;
   ball.vz = -speed; ball.vy = -0.4;
@@ -544,6 +544,18 @@ function bowl(lengthIdx) {
   ball.bounced = false; ball.alive = true; ball.hit = false;
   ball.trail = [];
   document.getElementById('controls').innerHTML = '';
+}
+
+function bowl(lengthIdx) {
+  if (G.phase !== 'ready') return;
+  Audio.click();
+  deliver(lengthIdx);
+}
+
+function aiBowl() {
+  if (G.phase !== 'ready') return;
+  const idx = Math.floor(Math.random() * 3);
+  deliver(idx);
 }
 
 function playerShot(type) {
