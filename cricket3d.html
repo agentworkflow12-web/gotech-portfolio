@@ -91,7 +91,15 @@ window.addEventListener('unhandledrejection',function(e){
 
 /* ---------- basic setup ---------- */
 const app = document.getElementById('app');
-const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+let renderer;
+try{
+  renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+}catch(err){
+  document.getElementById('loading').innerHTML = 'Is browser par 3D (WebGL) band hai. Chrome mein Settings > Site settings > WebGL on karein, ya kisi doosre phone par kholen.';
+  document.getElementById('loading').style.padding='30px';
+  document.getElementById('loading').style.textAlign='center';
+  throw err;
+}
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth, innerHeight);
@@ -304,7 +312,7 @@ const fielders = fielderPositions.map(([x,z])=>{
 
 /* ---------- ball ---------- */
 const ballMesh = new THREE.Mesh(
-  new THREE.SphereGeometry(.042, 20, 20),
+  new THREE.SphereGeometry(.075, 20, 20),
   new THREE.MeshStandardMaterial({color:0xd8352a, roughness:.45, emissive:0x3a0a06, emissiveIntensity:.35})
 );
 ballMesh.castShadow=true;
@@ -575,7 +583,9 @@ function endInnings(){
       nextBall();
     },1700);
   } else {
-    const win = G.runs >= G.target;
+    const chasing = G.batting===0;
+    const chased = G.runs >= G.target;
+    const win = chasing ? chased : !chased;
     toast(win? 'YOU WIN!' : 'You lose', win?'#22c58f':'#ff6b6b', 2600);
     setTimeout(()=>{
       el.menu.style.display='flex';
