@@ -15,7 +15,12 @@
   .score b{font-size:26px;letter-spacing:.5px;display:block;line-height:1}
   .score span{font-size:11px;opacity:.72;letter-spacing:.4px}
   .chip{background:rgba(6,20,17,.72);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:8px 12px;font-size:12px;opacity:.9}
-  #controls{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;padding:0 12px;z-index:6}
+  #controls{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;padding:0 12px;z-index:6;align-items:flex-end}
+#joy{position:relative;width:108px;height:108px;flex:0 0 auto;border-radius:50%;background:radial-gradient(circle at 50% 45%,rgba(20,45,38,.75),rgba(6,18,15,.85));border:2px solid rgba(120,255,215,.28);touch-action:none;box-shadow:inset 0 0 24px rgba(0,0,0,.5)}
+#knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9dffe0,#0f8f6e);box-shadow:0 0 18px rgba(15,143,110,.65);pointer-events:none}
+#hitBtn{flex:1;height:108px;border:0;border-radius:26px;background:linear-gradient(180deg,#ff9a4d,#e2562a);color:#fff;font-size:24px;font-weight:800;letter-spacing:1.5px;box-shadow:0 10px 26px rgba(226,86,42,.38);touch-action:none}
+#hitBtn:active{transform:scale(.97);filter:brightness(1.08)}
+#hitBtn small{display:block;font-size:11px;font-weight:600;opacity:.85;letter-spacing:.4px;margin-top:2px}
   #controls button{flex:1;padding:15px 4px;border:0;border-radius:15px;background:rgba(17,32,28,.88);color:#e8f5f0;font-size:14px;font-weight:600;letter-spacing:.2px;backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);transition:transform .06s,background .15s}
   #controls button:active{transform:scale(.95);background:#0f8f6e}
   #controls button.on{background:#0f8f6e;border-color:#0f8f6e;box-shadow:0 0 18px rgba(15,143,110,.5)}
@@ -91,14 +96,14 @@ window.addEventListener('unhandledrejection',function(e){
 
 /* ---------- basic setup ---------- */
 const app = document.getElementById('app');
-let renderer;
-try{
-  renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-}catch(err){
-  document.getElementById('loading').innerHTML = 'Is browser par 3D (WebGL) band hai. Chrome mein Settings > Site settings > WebGL on karein, ya kisi doosre phone par kholen.';
-  document.getElementById('loading').style.padding='30px';
-  document.getElementById('loading').style.textAlign='center';
-  throw err;
+let renderer=null;
+const glOpts=[{antialias:true,powerPreference:'high-performance'},{antialias:true},{antialias:false}];
+for(const o of glOpts){ try{ renderer=new THREE.WebGLRenderer(o); break; }catch(e){} }
+if(!renderer){
+  const d=document.getElementById('loading');
+  d.innerHTML='Is browser par 3D (WebGL) band hai. Chrome mein Settings > Site settings > WebGL on karein, ya doosre phone par kholen.';
+  d.style.padding='30px'; d.style.textAlign='center';
+  throw new Error('no webgl');
 }
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -260,25 +265,69 @@ floodlight(-62, 62,  Math.PI*0.75);
 floodlight( 62, 62, -Math.PI*0.75);
 
 /* ---------- players ---------- */
-function makePlayer(shirt, pants=0xf0f0f0){
+function makePlayer(shirt, pants=0xf2f2f2, opts={}){
   const g=new THREE.Group();
-  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.5,6,12), new THREE.MeshStandardMaterial({color:shirt, roughness:.75}));
-  body.position.y=1.05; body.castShadow=true; g.add(body);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.13,16,16), new THREE.MeshStandardMaterial({color:0xd8a878, roughness:.8}));
-  head.position.y=1.55; head.castShadow=true; g.add(head);
-  const legMat=new THREE.MeshStandardMaterial({color:pants, roughness:.85});
-  [-0.1,0.1].forEach(x=>{
-    const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.55,4,8), legMat);
+  const mat=c=>new THREE.MeshStandardMaterial({color:c, roughness:.7, metalness:.02});
+  const skin=opts.skin||0xd9a06a;
+
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.225,.42,8,18), mat(shirt));
+  torso.position.y=1.04; torso.castShadow=true; g.add(torso);
+
+  const hips=new THREE.Mesh(new THREE.SphereGeometry(.215,16,12), mat(pants));
+  hips.position.y=.78; hips.scale.set(1,.72,1); hips.castShadow=true; g.add(hips);
+
+  const collar=new THREE.Mesh(new THREE.TorusGeometry(.115,.028,8,18), mat(0xffffff));
+  collar.position.y=1.29; collar.rotation.x=Math.PI/2; g.add(collar);
+
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.148,22,18), mat(skin));
+  head.position.y=1.5; head.castShadow=true; g.add(head);
+
+  const eyeMat=new THREE.MeshStandardMaterial({color:0x101a17, roughness:.35});
+  [-.055,.055].forEach(x=>{
+    const e=new THREE.Mesh(new THREE.SphereGeometry(.023,10,10), eyeMat);
+    e.position.set(x,1.53,.132); g.add(e);
+  });
+  const nose=new THREE.Mesh(new THREE.SphereGeometry(.026,10,10), mat(0xc98b57));
+  nose.position.set(0,1.485,.148); g.add(nose);
+
+  if(opts.helmet!==false){
+    const hc=opts.helmet||0x16233d;
+    const dome=new THREE.Mesh(new THREE.SphereGeometry(.168,20,14,0,Math.PI*2,0,Math.PI*0.58), mat(hc));
+    dome.position.y=1.515; g.add(dome);
+    const brim=new THREE.Mesh(new THREE.BoxGeometry(.3,.028,.13), mat(hc));
+    brim.position.set(0,1.5,.155); g.add(brim);
+    const grille=new THREE.Mesh(new THREE.BoxGeometry(.2,.075,.02), mat(0x9aa4ad));
+    grille.position.set(0,1.44,.152); g.add(grille);
+  } else {
+    const hair=new THREE.Mesh(new THREE.SphereGeometry(.152,18,14,0,Math.PI*2,0,Math.PI*0.55), mat(0x1a1512));
+    hair.position.y=1.515; g.add(hair);
+  }
+
+  [-.285,.285].forEach(x=>{
+    const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.068,.42,6,12), mat(shirt));
+    arm.position.set(x,1.06,0); arm.rotation.z=x>0?-.14:.14; arm.castShadow=true; g.add(arm);
+    const glove=new THREE.Mesh(new THREE.SphereGeometry(.078,12,10), mat(0xf7f7f2));
+    glove.position.set(x*1.03,.79,.04); glove.castShadow=true; g.add(glove);
+  });
+
+  [-.115,.115].forEach(x=>{
+    const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.5,6,12), mat(pants));
     leg.position.set(x,.42,0); leg.castShadow=true; g.add(leg);
+    if(opts.pads){
+      const pad=new THREE.Mesh(new THREE.CapsuleGeometry(.098,.46,6,12), mat(0xfaf8f0));
+      pad.position.set(x,.44,.03); pad.castShadow=true; g.add(pad);
+      const padLine=new THREE.Mesh(new THREE.BoxGeometry(.02,.44,.02), mat(0xd9d4c4));
+      padLine.position.set(x,.44,.13); g.add(padLine);
+    }
+    const boot=new THREE.Mesh(new THREE.BoxGeometry(.135,.085,.23), mat(0x141414));
+    boot.position.set(x,.055,.035); boot.castShadow=true; g.add(boot);
   });
-  [-0.26,0.26].forEach(x=>{
-    const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.06,.44,4,8), new THREE.MeshStandardMaterial({color:shirt, roughness:.8}));
-    arm.position.set(x,1.12,0); arm.castShadow=true; g.add(arm);
-  });
+
+  g.userData.torso=torso; g.userData.head=head;
   return g;
 }
 
-const batsman = makePlayer(0x2563eb);
+const batsman = makePlayer(0x2b5cff, 0xf6f4ec, {pads:true, helmet:0x14284d});
 batsman.position.set(0.22, 0, 0.9);
 batsman.rotation.y = Math.PI;   // facing bowler
 scene.add(batsman);
@@ -294,7 +343,7 @@ batGroup.position.set(0.42, 1.12, 0.9);
 batGroup.rotation.z = -0.5;
 scene.add(batGroup);
 
-const bowler = makePlayer(0xd94a3d);
+const bowler = makePlayer(0xe04b3a, 0xf6f4ec, {helmet:false});
 bowler.position.set(0, 0, 24);
 scene.add(bowler);
 
@@ -429,11 +478,43 @@ function setControls(html){ el.controls.innerHTML = html; }
 
 function battingUI(){
   setControls(`
-    <button data-shot="defend">Defend</button>
-    <button data-shot="drive">Drive</button>
-    <button data-shot="loft">Loft</button>
-    <button data-shot="pull">Pull</button>`);
-  el.hint.textContent='Ball ke paas aane par shot dabaein';
+    <div id="joy"><div id="knob"></div></div>
+    <button id="hitBtn">HIT<small>hold = power</small></button>`);
+  el.hint.textContent='Joystick se direction, HIT dabaein';
+  bindBatControls();
+}
+
+const joy={x:0,y:0,active:false};
+function bindBatControls(){
+  const pad=document.getElementById('joy'), knob=document.getElementById('knob');
+  const hit=document.getElementById('hitBtn');
+  if(!pad||!hit) return;
+  let id=null;
+  function move(ev){
+    const r=pad.getBoundingClientRect();
+    let dx=(ev.clientX-(r.left+r.width/2))/(r.width/2);
+    let dy=(ev.clientY-(r.top+r.height/2))/(r.height/2);
+    const len=Math.hypot(dx,dy)||1; if(len>1){dx/=len;dy/=len;}
+    joy.x=dx; joy.y=dy;
+    knob.style.transform='translate('+(dx*32)+'px,'+(dy*32)+'px)';
+  }
+  pad.addEventListener('pointerdown',e=>{audioInit();joy.active=true;id=e.pointerId;pad.setPointerCapture(id);move(e);});
+  pad.addEventListener('pointermove',e=>{if(joy.active&&e.pointerId===id)move(e);});
+  const end=e=>{joy.active=false;joy.x=0;joy.y=0;knob.style.transform='translate(0,0)';};
+  pad.addEventListener('pointerup',end); pad.addEventListener('pointercancel',end);
+
+  let t0=0;
+  hit.addEventListener('pointerdown',e=>{audioInit();t0=performance.now();hit.style.transform='scale(.96)';});
+  hit.addEventListener('pointerup',e=>{
+    hit.style.transform='';
+    const hold=Math.min(1,(performance.now()-t0)/340);
+    let type='drive';
+    if(joy.y<-0.45) type='loft';
+    else if(joy.x<-0.45) type='pull';
+    else if(joy.x>0.45) type='cut';
+    else if(hold<0.18) type='defend';
+    playerShot(type, 0.8+0.35*hold);
+  });
 }
 function bowlingUI(){
   setControls(`
@@ -444,6 +525,7 @@ function bowlingUI(){
 }
 
 el.controls.addEventListener('click', e=>{
+  if(e.target.closest('#joy')||e.target.closest('#hitBtn')) return;
   const b=e.target.closest('button'); if(!b) return;
   audioInit(); sfx.ui();
   if(b.dataset.shot) playerShot(b.dataset.shot);
@@ -474,7 +556,7 @@ function bowlerRelease(){
   bowler.userData.run = {t:0};
 }
 
-function playerShot(type){
+function playerShot(type, pwr=1){
   if(G.phase!=='delivery' || ball.hit) return;
   if(G.mode==='solo' && G.batting===1) return;
   ball.hit=true;
@@ -484,12 +566,12 @@ function playerShot(type){
   let q = Math.max(0, 1 - d/2.2);
   const hb = Math.abs(ball.y-0.85);
   q *= Math.max(0.15, 1 - hb/1.4);
-  q = Math.min(1,q);
+  q = Math.min(1,q*(pwr||1));
   resolveShot(type, q);
 }
 
 function resolveShot(type, q){
-  const powerMap = {defend:.25, drive:.75, loft:1.05, pull:.9};
+  const powerMap = {defend:.25, drive:.8, loft:1.05, pull:.9, cut:.85};
   const power = powerMap[type]*q;
   sfx.bat(Math.max(.15,q));
   shake(q*0.16);
